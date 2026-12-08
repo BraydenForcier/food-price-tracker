@@ -2,7 +2,8 @@
 Step 2: Dash dashboard for U.S. average food prices (BLS).
 
 Run:  pip install dash pandas plotly
-      python app.py        ->  open http://127.0.0.1:8050
+      python app.py   ->  open http://127.0.0.1:8050  (home page)
+                          and http://127.0.0.1:8050/tracker/  (interactive chart)
 
 Reads data/prices.csv (created by fetch_prices.py).
 Missing months (e.g. Oct 2025, no BLS data) show as real gaps in the charts.
@@ -13,6 +14,8 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from dash import Dash, Input, Output, dash_table, dcc, html
+
+from pages import register
 
 DATA = Path(__file__).parent / "data" / "prices.csv"
 MAX_FALLBACK_MONTHS = 2  # how far we may look for a "year ago" month
@@ -29,7 +32,8 @@ def load() -> pd.DataFrame:
         s = g.set_index("date")["price"].reindex(full)
         frames.append(
             pd.DataFrame(
-                {"date": full, "item": item, "unit": g["unit"].iloc[0], "price": s.values}
+                {"date": full, "item": item, "unit": g["unit"].iloc[0],
+                 "series_id": g["series_id"].iloc[0], "price": s.values}
             )
         )
     return pd.concat(frames, ignore_index=True)
@@ -72,13 +76,18 @@ LATEST = DF.dropna(subset=["price"])["date"].max().strftime("%B %Y")
 
 
 # ---------- layout ----------
-app = Dash(__name__, title="Food Price Tracker")
+# The interactive dashboard lives at /tracker/. The crawlable pages (home page,
+# item pages, about page, sitemap) are added to the same server by pages.py.
+app = Dash(__name__, title="Food Price Tracker", url_base_pathname="/tracker/")
 server = app.server  # for deployment (gunicorn app:server)
+register(server, DF)
 
 app.layout = html.Div(
     style={"maxWidth": "1000px", "margin": "0 auto", "padding": "24px",
            "fontFamily": "system-ui, sans-serif"},
     children=[
+        html.Div([html.A("← All food prices", href="/"), html.Span("  |  "),
+                  html.A("About the data", href="/about-the-data")]),
         html.H1("U.S. Food Price Tracker"),
         html.P(f"Average retail prices from the Bureau of Labor Statistics. "
                f"Latest data: {LATEST}."),
