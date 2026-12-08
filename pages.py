@@ -21,6 +21,9 @@ SITE_URL = os.environ.get(
     "SITE_URL", "https://food-price-tracker-g81i.onrender.com"
 ).rstrip("/")  # change (or set SITE_URL on Render) if you move to a custom domain
 SITE_NAME = "Food Price Tracker"
+# Google Search Console HTML-tag verification: set GSC_VERIFICATION on Render to the
+# "content" value Google gives you (leave unset until then).
+GSC_TOKEN = os.environ.get("GSC_VERIFICATION", "")
 
 # BLS item name -> (url slug, page name, what the series measures)
 PAGES = {
@@ -36,11 +39,33 @@ PAGES = {
     "Flour, white": ("flour", "Flour Prices", "white all-purpose flour"),
 }
 
-# Optional: your own short, human-written context for a page, keyed by slug.
-# Pages with real context you wrote yourself are more useful (and more original)
-# than pages with only auto-generated numbers. Example:
-# NOTES = {"eggs": "Egg prices spiked in early 2025 as ..."}
-NOTES: dict[str, str] = {}
+# Your own short, human-written context for a page, keyed by slug. Pages with real
+# context are more useful (and more original) than pages with only auto-generated
+# numbers. These go stale, so re-read them every few months and update the date.
+NOTES: dict[str, str] = {
+    "eggs": (
+        "Egg prices hit a record in March 2025 after avian flu wiped out tens of millions of "
+        "laying hens. They fell sharply afterward as flocks were rebuilt, more egg-type chicks "
+        "were hatched, and the U.S. temporarily imported more eggs. The flu itself has not gone "
+        "away, so new outbreaks at large egg farms remain the main risk for another price spike. "
+        "(Context as of December 2026; sources: NPR and AP reporting from March and April 2026.)"
+    ),
+    "ground-beef": (
+        "Ground beef has been setting record prices through 2026. The U.S. cattle herd is at its "
+        "smallest in decades after years of drought and high costs, and rebuilding it takes years "
+        "because breeding herds have to be raised first. The New World screwworm has also disrupted "
+        "cattle imports from Mexico. In a December 2026 Fortune report, one economist put a lasting "
+        "drop in retail beef prices at 2028 at the earliest. "
+        "(Context as of December 2026; sources: Fortune, Bloomberg, and AP reporting.)"
+    ),
+    "coffee": (
+        "Retail coffee prices climbed sharply through 2025 and into 2026 after bad weather in Brazil "
+        "and Vietnam cut supply, and U.S. tariffs on major coffee-producing countries added pressure "
+        "for a time (some were rolled back in November 2025). Shelf prices lag the bean market by "
+        "many months because roasters buy ahead, so cheaper beans do not show up in stores right away. "
+        "(Context as of December 2026; sources: International Coffee Organization and news reporting.)"
+    ),
+}
 
 
 # ---------- small helpers ----------
@@ -126,11 +151,14 @@ footer{margin-top:40px;padding-top:12px;border-top:1px solid #ddd}
 
 
 def layout(title: str, desc: str, path: str, body: str) -> str:
+    gsc = (f'<meta name="google-site-verification" content="{esc(GSC_TOKEN)}">'
+           if GSC_TOKEN else "")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
+{gsc}
 <link rel="canonical" href="{SITE_URL}{path}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
